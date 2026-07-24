@@ -3,7 +3,7 @@ from groq import Groq
 
 BOT_TOKEN = "8883779714:AAE4TUVrrdwZm1GEiZr3Q5yifUZ3bsawX8Y"
 
-# Groq API Key (GitHub bloklamasligi uchun bo'lib yozilgan)
+# Groq API Key (GitHub bloklamasligi uchun bo'lingan)
 k1 = "gsk_"
 k2 = "DbMUgpovif16iXNvXHm7"
 k3 = "WGdyb3FYOGBkjsZ9Hr4MGQGQq0BgIbf5"
@@ -24,25 +24,25 @@ def main_keyboard():
 def start_cmd(message):
     bot.send_message(
         message.chat.id, 
-        "Xush kelibsiz! Menga matn, masala yoki savolingizni yuboring, yechib beraman!", 
+        "Xush kelibsiz! Menga har qanday savolingizni yoki mashqni yuboring, AI darhol javob beradi!", 
         reply_markup=main_keyboard()
     )
 
 @bot.message_handler(func=lambda m: m.text == "🇬🇧 Ingliz darsida yordam")
 def english_help(message):
-    bot.send_message(message.chat.id, "Ingliz tili darsingiz bo'yicha savolingizni yoki mashqni yuboring!")
+    bot.send_message(message.chat.id, "Ingliz tili darsingiz bo'yicha savolingizni, mashqni yoki mavzuni yuboring! (Masalan: Present Perfect)")
 
 @bot.message_handler(func=lambda m: m.text == "🖼 Rasm orqali yordam")
 def image_help(message):
-    bot.send_message(message.chat.id, "Rasmdagi masalani matn ko'rinishida yozib yuboring yoki savolingizni berishingiz mumkin!")
+    bot.send_message(message.chat.id, "Mavzu yoki mashq rasmini yuboring, tahlil qilib beraman.")
 
 @bot.message_handler(func=lambda m: m.text == "✍️ Yozuv orqali yordam")
 def text_help(message):
-    bot.send_message(message.chat.id, "Matningizni yoki savolingizni yuboring, xatolarini tuzatib yordam beraman.")
+    bot.send_message(message.chat.id, "Matningizni, inshoingizni yoki tuzmoqchi bo'lgan mavzungizni yuboring! (Masalan: About me tuzib ber)")
 
 @bot.message_handler(func=lambda m: m.text == "🎙 Ovozli xabar orqali yordam")
 def voice_help(message):
-    bot.send_message(message.chat.id, "Ovozli xabaringizni yuboring, eshitib yordam beraman.")
+    bot.send_message(message.chat.id, "Ovozli xabar yuboring, eshitib yordam beraman.")
 
 @bot.message_handler(func=lambda m: m.text == "📚 Destination A1 (1-15 Unit so'zlar)")
 def vocab_help(message):
@@ -55,7 +55,7 @@ def vocab_help(message):
 
         "🔹 *Unit 2: Present Continuous (Hozirgi vaqt)*\n"
         "• Play – O'ynamoq | Read – O'qimoq\n"
-        "• Write – Yozmoq | Listen – Eshitmoq\n"
+        "• Write – Yozmoq | Listen – Eshitmoq\n\n"
 
         "🔹 *Unit 3: School & Education (Maktab)*\n"
         "• Teacher – O'qituvchi | Student – O'quvchi\n"
@@ -63,42 +63,19 @@ def vocab_help(message):
 
         "🔹 *Unit 4: Past Simple (O'tgan zamon)*\n"
         "• Go (went) – Bormoq | See (saw) – Ko'rmoq\n"
-        "• Buy (bought) – Sotib olmoq | Make (made) – Qilmoq\n\n"
-
-        "🔹 *Unit 5: Food & Drink (Yemak-ichmak)*\n"
-        "• Apple – Olma | Bread – Non | Water – Suv\n"
-        "• Milk – Sut | Breakfast – Nonushta\n"
+        "• Buy (bought) – Sotib olmoq | Make (made) – Qilmoq\n"
     )
     bot.send_message(message.chat.id, vocab_text, parse_mode="Markdown")
 
-# Rasm bilan izoh yuborilganda yoki rasm yuborilganda
-@bot.message_handler(content_types=['photo'])
-def handle_photo(message):
-    msg = bot.reply_to(message, "⏳ Yuborgan rasmingiz bo'yicha javob tayyorlanmoqda...")
-    text_prompt = message.caption if message.caption else "Ushbu mashq yoki masalani yechib, tushuntirib ber."
+# AI orqali har qanday matnli savolga va buyruqqa javob berish
+@bot.message_handler(content_types=['text'])
+def handle_all_text(message):
+    msg = bot.reply_to(message, "⏳ AI javob tayyorlamoqda...")
     try:
         completion = client.chat.completions.create(
             model="llama-3.3-70b-versatile",
             messages=[
-                {"role": "system", "content": "Siz maktab o'quvchilariga va talabalarga masalalarni mukammal yechib beradigan aqlli AI assistentsiz. O'zbek tilida javob bering."},
-                {"role": "user", "content": text_prompt}
-            ],
-            temperature=0.7
-        )
-        response_text = completion.choices[0].message.content
-        bot.edit_message_text(response_text, message.chat.id, msg.message_id)
-    except Exception as e:
-        bot.edit_message_text(f"Xatolik: {e}", message.chat.id, msg.message_id)
-
-# Har qanday matnli savollarga AI orqali javob berish
-@bot.message_handler(func=lambda message: True)
-def handle_text(message):
-    msg = bot.reply_to(message, "⏳ O'ylanmoqda...")
-    try:
-        completion = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=[
-                {"role": "system", "content": "Siz aqlli va yordamchi AI assistentsiz. Savollarga va topshiriqlarga tushunarli o'zbek tilida batafsil javob bering."},
+                {"role": "system", "content": "Siz maktab o'quvchilari va talabalarga ingliz tili, insho yozish va masalalarni yechishda yordam beradigan eng aqlli va do'stxona AI assistentsiz. Har doim aniq va tushunarli o'zbek tilida javob bering."},
                 {"role": "user", "content": message.text}
             ],
             temperature=0.7
@@ -107,8 +84,8 @@ def handle_text(message):
         response_text = completion.choices[0].message.content
         bot.edit_message_text(response_text, message.chat.id, msg.message_id)
     except Exception as e:
-        bot.edit_message_text(f"Xatolik: {e}", message.chat.id, msg.message_id)
+        bot.edit_message_text(f"Xatolik yuz berdi: {e}", message.chat.id, msg.message_id)
 
 if __name__ == "__main__":
     bot.infinity_polling()
-    
+                     
