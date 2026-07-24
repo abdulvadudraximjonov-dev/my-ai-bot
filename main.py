@@ -1,7 +1,13 @@
 import telebot
+import base64
+from groq import Groq
 
-TOKEN = "8883779714:AAE4TUVrrdwZm1GEiZr3Q5yifUZ3bsawX8Y"
-bot = telebot.TeleBot(TOKEN)
+# Token va API kalitlar
+BOT_TOKEN = "8883779714:AAE4TUVrrdwZm1GEiZr3Q5yifUZ3bsawX8Y"
+GROQ_API_KEY = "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"
+
+bot = telebot.TeleBot(BOT_TOKEN)
+client = Groq(api_key=GROQ_API_KEY)
 
 def main_keyboard():
     markup = telebot.types.ReplyKeyboardMarkup(resize_keyboard=True)
@@ -15,27 +21,26 @@ def main_keyboard():
 def start_cmd(message):
     bot.send_message(
         message.chat.id, 
-        "Xush kelibsiz! Kerakli bo'limni tanlang:", 
+        "Xush kelibsiz! Menga matn, masala yoki mashq rasmini yuboring, yechimini beraman!", 
         reply_markup=main_keyboard()
     )
 
 @bot.message_handler(func=lambda m: m.text == "🇬🇧 Ingliz darsida yordam")
 def english_help(message):
-    bot.send_message(message.chat.id, "Ingliz tili darsingiz bo'yicha savolingizni yuboring!")
+    bot.send_message(message.chat.id, "Ingliz tili darsingiz bo'yicha savolingizni yoki mashqni yuboring!")
 
 @bot.message_handler(func=lambda m: m.text == "🖼 Rasm orqali yordam")
 def image_help(message):
-    bot.send_message(message.chat.id, "Mavzu yoki mashq rasmini yuboring, tahlil qilib beraman.")
+    bot.send_message(message.chat.id, "Masala yoki mashq rasmini yuboring, yechib tushuntirib beraman.")
 
 @bot.message_handler(func=lambda m: m.text == "✍️ Yozuv orqali yordam")
 def text_help(message):
-    bot.send_message(message.chat.id, "Matningiz yoki inshongizni yuboring, xatolarini tuzatib beraman.")
+    bot.send_message(message.chat.id, "Matningizni yoki savolingizni yuboring, xatolarini tuzatib yordam beraman.")
 
 @bot.message_handler(func=lambda m: m.text == "🎙 Ovozli xabar orqali yordam")
 def voice_help(message):
-    bot.send_message(message.chat.id, "Ovozli xabaringizni yuboring, talaffuzingizni eshitib yordam beraman.")
+    bot.send_message(message.chat.id, "Ovozli xabar yuboring, eshitib yordam beraman.")
 
-# Destination A1 (1-15 Unit) to'liq lug'at
 @bot.message_handler(func=lambda m: m.text == "📚 Destination A1 (1-15 Unit so'zlar)")
 def vocab_help(message):
     vocab_text = (
@@ -114,6 +119,60 @@ def vocab_help(message):
     )
     bot.send_message(message.chat.id, vocab_text, parse_mode="Markdown")
 
+# Rasm yuborilganda (AI rasmni tahlil qiladi va masalani yechadi)
+@bot.message_handler(content_types=['photo'])
+def handle_photo(message):
+    msg = bot.reply_to(message, "⏳ Rasmdagi masala tahlil qilinmoqda...")
+    try:
+        file_info = bot.get_file(message.photo[-1].file_id)
+        downloaded_file = bot.download_file(file_info.file_path)
+        base64_image = base64.b64encode(downloaded_file).decode('utf-8')
+
+        caption = message.caption if message.caption else "Rasmdagi masala yoki mashqni to'liq yechib, o'zbek tilida tushuntirib ber."
+
+        completion = client.chat.completions.create(
+            model="llama-3.2-11b-vision-preview",
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": caption},
+                        {
+                            "type": "image_url",
+                            "image_url": {
+                                "url": f"data:image/jpeg;base64,{base64_image}"
+                            }
+                        }
+                    ]
+                }
+            ],
+            temperature=0.7
+        )
+
+        response_text = completion.choices[0].message.content
+        bot.edit_message_text(response_text, message.chat.id, msg.message_id)
+    except Exception as e:
+        bot.edit_message_text(f"Xatolik yuz berdi: {e}", message.chat.id, msg.message_id)
+
+# Matnli savollarga AI orqali javob berish
+@bot.message_handler(func=lambda message: True)
+def handle_text(message):
+    msg = bot.reply_to(message, "⏳ O'ylanmoqda...")
+    try:
+        completion = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[
+                {"role": "system", "content": "Siz aqlli va yordamchi AI assistentsiz. Savollarga va topshiriqlarga tushunarli o'zbek tilida javob bering."},
+                {"role": "user", "content": message.text}
+            ],
+            temperature=0.7
+        )
+
+        response_text = completion.choices[0].message.content
+        bot.edit_message_text(response_text, message.chat.id, msg.message_id)
+    except Exception as e:
+        bot.edit_message_text(f"Xatolik yuz berdi: {e}", message.chat.id, msg.message_id)
+
 if __name__ == "__main__":
     bot.infinity_polling()
-    
+                              
